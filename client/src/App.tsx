@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { FileUpload } from './components/FileUpload';
 import { FootnoteTable } from './components/FootnoteTable';
 import type { ColumnData, Footnote } from './components/FootnoteTable';
@@ -171,24 +171,6 @@ function App() {
         }));
     };
 
-    // Calculate progress statistics
-    const progressStats = useMemo(() => {
-        if (columns.length === 0) return null;
-
-        const targetColumns = columns.slice(1);
-        if (targetColumns.length === 0) return null;
-
-        const activeColumn = targetColumns[Math.min(activeTargetIndex, targetColumns.length - 1)];
-        if (!activeColumn) return null;
-
-        const total = activeColumn.footnotes.length;
-        const submitted = activeColumn.footnotes.filter(f => f.status === 'submitted').length;
-        const deferred = activeColumn.footnotes.filter(f => f.status === 'deferred').length;
-        const percentage = total > 0 ? Math.round((submitted / total) * 100) : 0;
-
-        return { total, submitted, deferred, percentage };
-    }, [columns, activeTargetIndex]);
-
     return (
         <div className="h-screen flex flex-col bg-gray-100 overflow-hidden">
             {error && (
@@ -217,27 +199,6 @@ function App() {
                             <h1 className="text-2xl font-bold text-gray-900">Footnotary</h1>
                             <div className="h-6 w-px bg-gray-300"></div>
                             <h2 className="text-lg font-semibold text-gray-700">Comparison View</h2>
-                            {progressStats && (
-                                <>
-                                    <div className="h-6 w-px bg-gray-300"></div>
-                                    <div className="flex items-center gap-3 text-sm">
-                                        <div className="flex items-center gap-2">
-                                            <span className="font-medium text-gray-600">Progress:</span>
-                                            <span className="font-bold text-green-600">{progressStats.submitted}</span>
-                                            <span className="text-gray-400">/</span>
-                                            <span className="font-semibold text-gray-700">{progressStats.total}</span>
-                                            <span className="ml-1 px-2 py-0.5 bg-green-100 text-green-700 rounded-full font-semibold">
-                                                {progressStats.percentage}%
-                                            </span>
-                                        </div>
-                                        <div className="h-4 w-px bg-gray-300"></div>
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-gray-600">Deferred:</span>
-                                            <span className="font-semibold text-blue-600">{progressStats.deferred}</span>
-                                        </div>
-                                    </div>
-                                </>
-                            )}
                         </div>
                         <div className="flex items-center gap-3">
                             <div

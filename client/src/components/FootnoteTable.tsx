@@ -204,9 +204,10 @@ export const FootnoteTable: React.FC<FootnoteTableProps> = ({
                                                 </button>
                                             </div>
                                         ) : (
-                                            <div className="flex items-center justify-between">
+                                            <div className="flex items-center justify-between gap-2">
                                                 {index === 0 ? (
                                                     <div className="flex items-center gap-2">
+                                                        <span className="font-semibold text-gray-500">SOURCE:</span>
                                                         <span>{col.title}</span>
                                                         <button
                                                             onClick={() => setSearchOpenColId(col.id)}
@@ -219,40 +220,65 @@ export const FootnoteTable: React.FC<FootnoteTableProps> = ({
                                                     </div>
                                                 ) : (
                                                     <div className="flex items-center justify-between gap-2 w-full">
-                                                        <button
-                                                            onClick={() => onActiveTargetIndexChange(Math.max(0, activeTargetIndex - 1))}
-                                                            disabled={safeActiveIndex === 0}
-                                                            className="p-1 hover:bg-gray-200 rounded disabled:opacity-30 disabled:cursor-not-allowed text-gray-600"
-                                                        >
-                                                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4">
-                                                                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
-                                                            </svg>
-                                                        </button>
-                                                        <div className="text-center flex-1 flex flex-col items-center">
-                                                            <div className="flex items-center gap-2">
-                                                                <div className="truncate max-w-[150px]" title={col.title}>{col.title}</div>
-                                                                <button
-                                                                    onClick={() => setSearchOpenColId(col.id)}
-                                                                    className={`p-1 rounded hover:bg-gray-200 ${hasActiveFilter ? 'text-blue-600 bg-blue-50' : 'text-gray-400'}`}
-                                                                >
-                                                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
-                                                                        <path fillRule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clipRule="evenodd" />
-                                                                    </svg>
-                                                                </button>
-                                                            </div>
-                                                            <div className="text-[10px] font-normal text-gray-500 normal-case mt-0.5">
-                                                                {safeActiveIndex + 1} of {targetColumns.length}
-                                                            </div>
+                                                        <div className="flex items-center gap-2 flex-1">
+                                                            <span className="font-semibold text-gray-500">TARGET:</span>
+                                                            <div className="truncate max-w-[200px]" title={col.title}>{col.title}</div>
+                                                            <button
+                                                                onClick={() => setSearchOpenColId(col.id)}
+                                                                className={`p-1 rounded hover:bg-gray-200 ${hasActiveFilter ? 'text-blue-600 bg-blue-50' : 'text-gray-400'}`}
+                                                            >
+                                                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
+                                                                    <path fillRule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clipRule="evenodd" />
+                                                                </svg>
+                                                            </button>
                                                         </div>
-                                                        <button
-                                                            onClick={() => onActiveTargetIndexChange(Math.min(targetColumns.length - 1, activeTargetIndex + 1))}
-                                                            disabled={safeActiveIndex === targetColumns.length - 1}
-                                                            className="p-1 hover:bg-gray-200 rounded disabled:opacity-30 disabled:cursor-not-allowed text-gray-600"
-                                                        >
-                                                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4">
-                                                                <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-                                                            </svg>
-                                                        </button>
+                                                        {(() => {
+                                                            const total = col.footnotes.length;
+                                                            const submitted = col.footnotes.filter(f => f.status === 'submitted').length;
+                                                            const deferred = col.footnotes.filter(f => f.status === 'deferred').length;
+                                                            const percentage = total > 0 ? Math.round((submitted / total) * 100) : 0;
+
+                                                            return (
+                                                                <div className="flex items-center gap-2 text-[10px]">
+                                                                    <div className="flex items-center gap-1">
+                                                                        <span className="font-bold text-green-600">{submitted}</span>
+                                                                        <span className="text-gray-400">/</span>
+                                                                        <span className="font-semibold text-gray-700">{total}</span>
+                                                                        <span className="px-1.5 py-0.5 bg-green-100 text-green-700 rounded-full font-semibold">
+                                                                            {percentage}%
+                                                                        </span>
+                                                                    </div>
+                                                                    <div className="h-3 w-px bg-gray-300"></div>
+                                                                    <div className="flex items-center gap-1">
+                                                                        <span className="text-gray-600">Def:</span>
+                                                                        <span className="font-semibold text-blue-600">{deferred}</span>
+                                                                    </div>
+                                                                </div>
+                                                            );
+                                                        })()}
+                                                        <div className="flex items-center gap-1 ml-2">
+                                                            <button
+                                                                onClick={() => onActiveTargetIndexChange(Math.max(0, activeTargetIndex - 1))}
+                                                                disabled={safeActiveIndex === 0}
+                                                                className="p-1 hover:bg-gray-200 rounded disabled:opacity-30 disabled:cursor-not-allowed text-gray-600"
+                                                            >
+                                                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-4 h-4">
+                                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+                                                                </svg>
+                                                            </button>
+                                                            <div className="text-[11px] font-normal text-gray-500 normal-case px-1.5 leading-tight">
+                                                                {safeActiveIndex + 1}/{targetColumns.length}
+                                                            </div>
+                                                            <button
+                                                                onClick={() => onActiveTargetIndexChange(Math.min(targetColumns.length - 1, activeTargetIndex + 1))}
+                                                                disabled={safeActiveIndex === targetColumns.length - 1}
+                                                                className="p-1 hover:bg-gray-200 rounded disabled:opacity-30 disabled:cursor-not-allowed text-gray-600"
+                                                            >
+                                                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-4 h-4">
+                                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                                                                </svg>
+                                                            </button>
+                                                        </div>
                                                     </div>
                                                 )}
                                             </div>
