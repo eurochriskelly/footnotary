@@ -163,9 +163,10 @@ export const FootnoteTable: React.FC<FootnoteTableProps> = ({
                                 const isSearchOpen = searchOpenColId === col.id;
                                 const filter = filters[col.id] || { query: '', matchStart: false, matchEnd: false };
                                 const hasActiveFilter = !!filter.query;
+                                const isSourceColumn = index === 0;
 
                                 return (
-                                    <th key={col.id} scope="col" className={`px-6 py-3 min-w-[300px] sticky top-0 border-b shadow-sm ${index === 0 ? 'left-[60px] z-30 border-r' : 'z-20'} bg-gray-50`}>
+                                    <th key={col.id} scope="col" className={`px-6 py-3 min-w-[300px] sticky top-0 border-b shadow-sm ${index === 0 ? 'left-[60px] z-30 border-r-2 border-r-gray-300' : 'z-20'} ${isSourceColumn ? 'bg-gray-200' : 'bg-gray-50'}`}>
                                         {isSearchOpen ? (
                                             <div className="flex items-center gap-1">
                                                 <button
@@ -207,8 +208,12 @@ export const FootnoteTable: React.FC<FootnoteTableProps> = ({
                                             <div className="flex items-center justify-between gap-2">
                                                 {index === 0 ? (
                                                     <div className="flex items-center gap-2">
-                                                        <span className="font-semibold text-gray-500">SOURCE:</span>
-                                                        <span>{col.title}</span>
+                                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4 text-gray-500">
+                                                            <path fillRule="evenodd" d="M10 1a4.5 4.5 0 00-4.5 4.5V9H5a2 2 0 00-2 2v6a2 2 0 002 2h10a2 2 0 002-2v-6a2 2 0 00-2-2h-.5V5.5A4.5 4.5 0 0010 1zm3 8V5.5a3 3 0 10-6 0V9h6z" clipRule="evenodd" />
+                                                        </svg>
+                                                        <span className="font-semibold text-gray-600">SOURCE:</span>
+                                                        <span className="text-gray-700">{col.title}</span>
+                                                        <span className="text-[10px] text-gray-500 italic ml-1 bg-gray-300/50 px-2 py-0.5 rounded">(read-only)</span>
                                                         <button
                                                             onClick={() => setSearchOpenColId(col.id)}
                                                             className={`p-1 rounded hover:bg-gray-200 ${hasActiveFilter ? 'text-blue-600 bg-blue-50' : 'text-gray-400'}`}
@@ -312,7 +317,7 @@ export const FootnoteTable: React.FC<FootnoteTableProps> = ({
                                         return (
                                             <td
                                                 key={`${col.id}-${id}`}
-                                                className={`px-6 py-4 ${index === 0 ? 'sticky left-[60px] border-r' : ''} align-top ${index === 0 ? 'bg-white' : rowBg} ${isTargetColumn && !isEditing && !isCollapsed ? 'cursor-pointer hover:bg-gray-100' : ''}`}
+                                                className={`px-6 py-4 ${index === 0 ? 'sticky left-[60px] border-r-2 border-r-gray-300 bg-gray-100' : ''} align-top ${index === 0 ? '' : rowBg} ${isTargetColumn && !isEditing && !isCollapsed ? 'cursor-pointer hover:bg-gray-100' : ''}`}
                                                 onClick={() => {
                                                     if (isTargetColumn && !isEditing && !isCollapsed) {
                                                         setEditingRowId(id);
@@ -322,7 +327,7 @@ export const FootnoteTable: React.FC<FootnoteTableProps> = ({
                                                 {footnote ? (
                                                     isCollapsed ? (
                                                         <div className="flex items-center justify-between h-full">
-                                                            <div className="truncate max-w-xl text-gray-600 italic">
+                                                            <div className={`truncate max-w-xl italic ${isTargetColumn ? 'text-gray-700' : 'text-gray-500'}`}>
                                                                 {footnote.text}
                                                             </div>
                                                             {isTargetColumn && (
