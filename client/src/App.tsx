@@ -63,6 +63,20 @@ function App() {
         }
     };
 
+    const handleCopySourceAsTarget = () => {
+        if (columns.length === 0) return;
+
+        const sourceColumn = columns[0];
+        // Deep copy the footnotes to avoid reference issues
+        const copiedFootnotes = JSON.parse(JSON.stringify(sourceColumn.footnotes));
+
+        setColumns(prev => [...prev, {
+            id: `copy-${prev.length}`,
+            title: `${sourceColumn.title} (copy)`,
+            footnotes: copiedFootnotes
+        }]);
+    };
+
     const handleUpdateFootnote = (columnId: string, footnoteId: string, segmentIndex: number, newText: string) => {
         setColumns(prevColumns => prevColumns.map(col => {
             if (col.id !== columnId) return col;
@@ -225,9 +239,34 @@ function App() {
                                 </>
                             )}
                         </div>
-                        <div className="flex items-center gap-4">
-                            <div className="w-64">
-                                <FileUpload onUpload={handleAddColumn} label="Add Column" disabled={isLoading} />
+                        <div className="flex items-center gap-3">
+                            <div
+                                className="flex flex-col items-center gap-2 p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-blue-500 transition-colors cursor-pointer w-64"
+                                onClick={() => !isLoading && handleCopySourceAsTarget()}
+                            >
+                                <span className="text-gray-600 font-medium">Target from source</span>
+                                <span className="text-xs text-gray-400">(click to copy source)</span>
+                            </div>
+                            <div
+                                className="flex flex-col items-center gap-2 p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-blue-500 transition-colors cursor-pointer w-64"
+                                onClick={() => !isLoading && document.getElementById('target-upload-input')?.click()}
+                            >
+                                <input
+                                    id="target-upload-input"
+                                    type="file"
+                                    onChange={(e) => {
+                                        const file = e.target.files?.[0];
+                                        if (file) {
+                                            handleAddColumn(file);
+                                        }
+                                        e.target.value = '';
+                                    }}
+                                    accept=".docx"
+                                    className="hidden"
+                                    disabled={isLoading}
+                                />
+                                <span className="text-gray-600 font-medium">Upload target</span>
+                                <span className="text-xs text-gray-400">(click to upload .docx)</span>
                             </div>
                             <button
                                 onClick={() => setColumns([])}
