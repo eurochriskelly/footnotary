@@ -16,7 +16,7 @@ interface SegmentEditorProps {
     onChange?: (index: number, newText: string) => void;
 }
 
-export const SegmentEditor: React.FC<SegmentEditorProps> = ({ segments = [], readOnly = false, onChange }) => {
+export const SegmentEditor: React.FC<SegmentEditorProps> = React.memo(({ segments = [], readOnly = false, onChange }) => {
     const textareaRefs = useRef<(HTMLTextAreaElement | null)[]>([]);
 
     useEffect(() => {
@@ -59,4 +59,4 @@ export const SegmentEditor: React.FC<SegmentEditorProps> = ({ segments = [], rea
             ))}
         </div>
     );
-};
+});

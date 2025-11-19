@@ -79,9 +79,63 @@ function App() {
                         };
                     }
 
+                    // Update content for preview
+                    let newContent = JSON.parse(JSON.stringify(fn.content));
+
+                    newSegments.forEach(seg => {
+                        if (!seg.parts || seg.parts.length === 0) return;
+
+                        seg.parts.forEach((part: any, partIndex: number) => {
+                            let current = newContent;
+                            for (let i = 0; i < part.path.length - 1; i++) {
+                                const key = part.path[i];
+                                if (current[key] === undefined) {
+                                    current = null;
+                                    break;
+                                }
+                                current = current[key];
+                            }
+
+                            if (current) {
+                                const lastKey = part.path[part.path.length - 1];
+                                const run = current[lastKey];
+
+                                if (run) {
+                                    if (partIndex === 0) {
+                                        // Update the text content of the first run in the segment
+                                        // We try to preserve the object structure if it exists (e.g. for xml:space)
+                                        if (run['w:t'] && Array.isArray(run['w:t'])) {
+                                            // If it's an array, replace the first item or clear others? 
+                                            // Simpler: just replace w:t with the string, or an object if we want to be fancy.
+                                            // For preview purposes, a string is sufficient and handled by FootnotePreview.
+                                            run['w:t'] = seg.text;
+                                        } else if (typeof run['w:t'] === 'object' && run['w:t'] !== null) {
+                                            if (run['w:t']['_']) {
+                                                run['w:t']['_'] = seg.text;
+                                            } else {
+                                                // Fallback if structure is weird, just overwrite
+                                                run['w:t'] = seg.text;
+                                            }
+                                        } else {
+                                            run['w:t'] = seg.text;
+                                        }
+                                    } else {
+                                        // Clear text from subsequent runs that were merged into this segment
+                                        if (typeof run['w:t'] === 'object' && run['w:t'] !== null && run['w:t']['_']) {
+                                            run['w:t']['_'] = "";
+                                        } else {
+                                            run['w:t'] = "";
+                                        }
+                                    }
+                                }
+                            }
+                        });
+                    });
+
                     return {
                         ...fn,
-                        segments: newSegments
+                        segments: newSegments,
+                        content: newContent
                     };
                 })
             };
@@ -89,52 +143,60 @@ function App() {
     };
 
     return (
-        <div className="min-h-screen bg-gray-100 p-8">
-            <div className="max-w-7xl mx-auto space-y-8">
-                <header className="text-center">
-                    <h1 className="text-4xl font-bold text-gray-900 mb-2">Footnotary</h1>
-                    <p className="text-gray-600">Extract and compare footnotes from Word documents</p>
-                </header>
+        <div className="h-screen flex flex-col bg-gray-100 overflow-hidden">
+            {error && (
+                <div className="absolute top-4 left-1/2 transform -translate-x-1/2 z-50 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded shadow-lg" role="alert">
+                    <span className="block sm:inline">{error}</span>
+                    <button onClick={() => setError(null)} className="ml-4 font-bold text-red-700 hover:text-red-900">&times;</button>
+                </div>
+            )}
 
-                {error && (
-                    <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
-                        <span className="block sm:inline">{error}</span>
-                    </div>
-                )}
-
-                {columns.length === 0 ? (
-                    <div className="max-w-xl mx-auto bg-white p-8 rounded-xl shadow-md">
+            {columns.length === 0 ? (
+                <div className="flex-1 flex flex-col items-center justify-center p-8">
+                    <div className="max-w-xl w-full bg-white p-8 rounded-xl shadow-md">
+                        <div className="text-center mb-8">
+                            <h1 className="text-4xl font-bold text-gray-900 mb-2">Footnotary</h1>
+                            <p className="text-gray-600">Extract and compare footnotes from Word documents</p>
+                        </div>
                         <h2 className="text-xl font-semibold mb-4 text-center">Start by uploading a source document</h2>
                         <FileUpload onUpload={handleSourceUpload} label="Upload Source Document" disabled={isLoading} />
                         {isLoading && <p className="text-center mt-4 text-blue-500">Processing...</p>}
                     </div>
-                ) : (
-                    <div className="space-y-6">
-                        <div className="flex justify-between items-center bg-white p-4 rounded-lg shadow-sm">
-                            <h2 className="text-lg font-semibold">Comparison View</h2>
+                </div>
+            ) : (
+                <>
+                    <header className="flex-none bg-white border-b shadow-sm px-6 py-4 flex justify-between items-center z-40">
+                        <div className="flex items-center gap-4">
+                            <h1 className="text-2xl font-bold text-gray-900">Footnotary</h1>
+                            <div className="h-6 w-px bg-gray-300"></div>
+                            <h2 className="text-lg font-semibold text-gray-700">Comparison View</h2>
+                        </div>
+                        <div className="flex items-center gap-4">
                             <div className="w-64">
                                 <FileUpload onUpload={handleAddColumn} label="Add Column" disabled={isLoading} />
                             </div>
-                        </div>
-
-                        {isLoading && <div className="text-center py-2 text-blue-500">Processing...</div>}
-
-                        <FootnoteTable
-                            columns={columns}
-                            onUpdateFootnote={handleUpdateFootnote}
-                        />
-
-                        <div className="text-center">
                             <button
                                 onClick={() => setColumns([])}
-                                className="text-sm text-red-500 hover:text-red-700 underline"
+                                className="text-sm text-red-500 hover:text-red-700 underline whitespace-nowrap px-2"
                             >
                                 Reset All
                             </button>
                         </div>
-                    </div>
-                )}
-            </div>
+                    </header>
+
+                    <main className="flex-1 overflow-hidden p-6 relative">
+                        {isLoading && (
+                            <div className="absolute inset-0 bg-white/50 z-50 flex items-center justify-center backdrop-blur-sm">
+                                <div className="bg-white px-6 py-4 rounded-lg shadow-lg border">Processing...</div>
+                            </div>
+                        )}
+                        <FootnoteTable
+                            columns={columns}
+                            onUpdateFootnote={handleUpdateFootnote}
+                        />
+                    </main>
+                </>
+            )}
         </div>
     );
 }

@@ -4,7 +4,7 @@ interface FootnotePreviewProps {
     content: any;
 }
 
-export const FootnotePreview: React.FC<FootnotePreviewProps> = ({ content }) => {
+export const FootnotePreview: React.FC<FootnotePreviewProps> = React.memo(({ content }) => {
     if (!content) return null;
 
     const renderRun = (run: any, key: string) => {
@@ -98,4 +98,4 @@ export const FootnotePreview: React.FC<FootnotePreviewProps> = ({ content }) => 
             </div>
         </div>
     );
-};
+});
