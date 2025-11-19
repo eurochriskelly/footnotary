@@ -147,16 +147,19 @@ export const FootnoteTable: React.FC<FootnoteTableProps> = ({
     };
 
     return (
-        <div
-            ref={containerRef}
-            onScroll={handleScroll}
-            className="h-full overflow-auto shadow-md sm:rounded-lg border border-gray-200 bg-white"
-        >
-            <div style={{ height: rowConfig.totalHeight, position: 'relative' }}>
-                <table className="w-full text-sm text-left text-gray-500 absolute top-0 left-0" style={{ transform: `translateY(${rowConfig.items[startIndex]?.top || 0}px)` }}>
+        <div className="h-full flex flex-col shadow-md sm:rounded-lg border border-gray-200 bg-white">
+            {/* Fixed Header */}
+            <div className="flex-none overflow-hidden">
+                <table className="w-full text-sm text-left text-gray-500" style={{ tableLayout: 'fixed' }}>
+                    <colgroup>
+                        <col style={{ width: '60px' }} />
+                        {visibleColumns.map((col) => (
+                            <col key={col.id} style={{ width: 'calc((100% - 60px) / 2)' }} />
+                        ))}
+                    </colgroup>
                     <thead className="text-xs text-gray-700 uppercase bg-gray-50">
                         <tr>
-                            <th scope="col" className="px-6 py-3 sticky left-0 top-0 bg-gray-50 z-30 border-r border-b shadow-sm w-[60px]">
+                            <th scope="col" className="px-6 py-3 bg-gray-50 border-r border-b shadow-sm w-[60px]">
                                 ID
                             </th>
                             {visibleColumns.map((col, index) => {
@@ -166,7 +169,7 @@ export const FootnoteTable: React.FC<FootnoteTableProps> = ({
                                 const isSourceColumn = index === 0;
 
                                 return (
-                                    <th key={col.id} scope="col" className={`px-6 py-3 min-w-[300px] sticky top-0 border-b shadow-sm ${index === 0 ? 'left-[60px] z-30 border-r-2 border-r-gray-300' : 'z-20'} ${isSourceColumn ? 'bg-gray-200' : 'bg-gray-50'}`}>
+                                    <th key={col.id} scope="col" className={`px-6 py-3 min-w-[300px] border-b shadow-sm ${index === 0 ? 'border-r-2 border-r-gray-300' : ''} ${isSourceColumn ? 'bg-gray-200' : 'bg-gray-50'}`}>
                                         {isSearchOpen ? (
                                             <div className="flex items-center gap-1">
                                                 <button
@@ -293,126 +296,144 @@ export const FootnoteTable: React.FC<FootnoteTableProps> = ({
                             })}
                         </tr>
                     </thead>
-                    <tbody>
-                        {visibleItems.map(({ id, status }) => {
-                            const isEditing = editingRowId === id;
-                            const isCollapsed = status !== 'active';
+                </table>
+            </div>
 
-                            // Determine row background
-                            let rowBg = 'bg-white';
-                            if (status === 'submitted') rowBg = 'bg-green-50';
-                            else if (status === 'deferred') rowBg = 'bg-blue-50';
-                            else if (isEditing) rowBg = 'bg-blue-50/30';
+            {/* Scrollable Body */}
+            <div
+                ref={containerRef}
+                onScroll={handleScroll}
+                className="flex-1 overflow-auto"
+            >
+                <div style={{ height: rowConfig.totalHeight, position: 'relative' }}>
+                    <table className="w-full text-sm text-left text-gray-500 absolute top-0 left-0" style={{ tableLayout: 'fixed', transform: `translateY(${rowConfig.items[startIndex]?.top || 0}px)` }}>
+                        <colgroup>
+                            <col style={{ width: '60px' }} />
+                            {visibleColumns.map((col) => (
+                                <col key={col.id} style={{ width: 'calc((100% - 60px) / 2)' }} />
+                            ))}
+                        </colgroup>
+                        <tbody>
+                            {visibleItems.map(({ id, status }) => {
+                                const isEditing = editingRowId === id;
+                                const isCollapsed = status !== 'active';
 
-                            return (
-                                <tr key={id} className={`border-b hover:bg-gray-50 ${rowBg}`} style={{ height: isCollapsed ? COLLAPSED_ROW_HEIGHT : 'auto' }}>
-                                    <td className={`px-6 py-4 font-medium text-gray-900 sticky left-0 border-r align-top w-[60px] ${rowBg}`}>
-                                        {id}
-                                    </td>
-                                    {visibleColumns.map((col, index) => {
-                                        const footnote = col.footnotes.find(f => f.id === id);
-                                        const isTargetColumn = index > 0;
-                                        const isEditable = isTargetColumn && isEditing && !isCollapsed;
+                                // Determine row background
+                                let rowBg = 'bg-white';
+                                if (status === 'submitted') rowBg = 'bg-green-50';
+                                else if (status === 'deferred') rowBg = 'bg-blue-50';
+                                else if (isEditing) rowBg = 'bg-blue-50/30';
 
-                                        return (
-                                            <td
-                                                key={`${col.id}-${id}`}
-                                                className={`px-6 py-4 ${index === 0 ? 'sticky left-[60px] border-r-2 border-r-gray-300 bg-gray-100' : ''} align-top ${index === 0 ? '' : rowBg} ${isTargetColumn && !isEditing && !isCollapsed ? 'cursor-pointer hover:bg-gray-100' : ''}`}
-                                                onClick={() => {
-                                                    if (isTargetColumn && !isEditing && !isCollapsed) {
-                                                        setEditingRowId(id);
-                                                    }
-                                                }}
-                                            >
-                                                {footnote ? (
-                                                    isCollapsed ? (
-                                                        <div className="flex items-center justify-between h-full">
-                                                            <div className={`truncate max-w-xl italic ${isTargetColumn ? 'text-gray-700' : 'text-gray-500'}`}>
-                                                                {footnote.text}
-                                                            </div>
-                                                            {isTargetColumn && (
-                                                                <div className="flex items-center gap-2">
-                                                                    <span className={`text-xs px-2 py-1 rounded font-medium uppercase ${status === 'submitted' ? 'bg-green-200 text-green-800' : 'bg-blue-200 text-blue-800'}`}>
-                                                                        {status}
-                                                                    </span>
-                                                                    <button
-                                                                        onClick={() => onUpdateStatus(col.id, id, 'active')}
-                                                                        className="text-xs text-gray-500 hover:text-gray-900 underline"
-                                                                    >
-                                                                        Edit
-                                                                    </button>
+                                return (
+                                    <tr key={id} className={`border-b hover:bg-gray-50 ${rowBg}`} style={{ height: isCollapsed ? COLLAPSED_ROW_HEIGHT : 'auto' }}>
+                                        <td className={`px-6 py-4 font-medium text-gray-900 border-r align-top w-[60px] ${rowBg}`}>
+                                            {id}
+                                        </td>
+                                        {visibleColumns.map((col, index) => {
+                                            const footnote = col.footnotes.find(f => f.id === id);
+                                            const isTargetColumn = index > 0;
+                                            const isEditable = isTargetColumn && isEditing && !isCollapsed;
+
+                                            return (
+                                                <td
+                                                    key={`${col.id}-${id}`}
+                                                    className={`px-6 py-4 ${index === 0 ? 'border-r-2 border-r-gray-300 bg-gray-100' : ''} align-top ${index === 0 ? '' : rowBg} ${isTargetColumn && !isEditing && !isCollapsed ? 'cursor-pointer hover:bg-gray-100' : ''}`}
+                                                    onClick={() => {
+                                                        if (isTargetColumn && !isEditing && !isCollapsed) {
+                                                            setEditingRowId(id);
+                                                        }
+                                                    }}
+                                                >
+                                                    {footnote ? (
+                                                        isCollapsed ? (
+                                                            <div className="flex items-center justify-between h-full">
+                                                                <div className={`truncate max-w-xl italic ${isTargetColumn ? 'text-gray-700' : 'text-gray-500'}`}>
+                                                                    {footnote.text}
                                                                 </div>
-                                                            )}
-                                                        </div>
-                                                    ) : (
-                                                        <div className="relative">
-                                                            <div className="absolute -top-3 right-0 flex items-center gap-2">
-                                                                <span className="bg-gray-100 text-gray-500 text-[10px] px-1 rounded">
-                                                                    {footnote.segments?.length || 0} segs
-                                                                </span>
-                                                                {isEditable && (
-                                                                    <>
+                                                                {isTargetColumn && (
+                                                                    <div className="flex items-center gap-2">
+                                                                        <span className={`text-xs px-2 py-1 rounded font-medium uppercase ${status === 'submitted' ? 'bg-green-200 text-green-800' : 'bg-blue-200 text-blue-800'}`}>
+                                                                            {status}
+                                                                        </span>
                                                                         <button
-                                                                            onClick={(e) => {
-                                                                                e.stopPropagation();
-                                                                                onUpdateStatus(col.id, id, 'submitted');
-                                                                                setEditingRowId(null);
-                                                                            }}
-                                                                            className="bg-green-600 text-white hover:bg-green-700 text-xs px-2 py-0.5 rounded font-medium transition-colors shadow-sm"
-                                                                            title="Submit"
+                                                                            onClick={() => onUpdateStatus(col.id, id, 'active')}
+                                                                            className="text-xs text-gray-500 hover:text-gray-900 underline"
                                                                         >
-                                                                            Submit
+                                                                            Edit
                                                                         </button>
-                                                                        <button
-                                                                            onClick={(e) => {
-                                                                                e.stopPropagation();
-                                                                                onUpdateStatus(col.id, id, 'deferred');
-                                                                                setEditingRowId(null);
-                                                                            }}
-                                                                            className="bg-blue-100 text-blue-700 hover:bg-blue-200 text-xs px-2 py-0.5 rounded border border-blue-200 font-medium transition-colors"
-                                                                            title="Defer"
-                                                                        >
-                                                                            Defer
-                                                                        </button>
-                                                                        <button
-                                                                            onClick={(e) => {
-                                                                                e.stopPropagation();
-                                                                                setEditingRowId(null);
-                                                                            }}
-                                                                            className="text-gray-400 hover:text-gray-600 text-xs px-1"
-                                                                            title="Cancel Edit"
-                                                                        >
-                                                                            ✕
-                                                                        </button>
-                                                                    </>
+                                                                    </div>
                                                                 )}
                                                             </div>
-                                                            <SegmentEditor
-                                                                segments={footnote.segments}
-                                                                readOnly={!isEditable}
-                                                                onChange={(segIndex, newText) => onUpdateFootnote(col.id, id, segIndex, newText)}
-                                                            />
-                                                            <FootnotePreview content={footnote.content} />
-                                                        </div>
-                                                    )
-                                                ) : (
-                                                    <span className="text-red-300 italic">Missing</span>
-                                                )}
-                                            </td>
-                                        );
-                                    })}
+                                                        ) : (
+                                                            <div className="relative">
+                                                                <div className="absolute -top-3 right-0 flex items-center gap-2">
+                                                                    <span className="bg-gray-100 text-gray-500 text-[10px] px-1 rounded">
+                                                                        {footnote.segments?.length || 0} segs
+                                                                    </span>
+                                                                    {isEditable && (
+                                                                        <>
+                                                                            <button
+                                                                                onClick={(e) => {
+                                                                                    e.stopPropagation();
+                                                                                    onUpdateStatus(col.id, id, 'submitted');
+                                                                                    setEditingRowId(null);
+                                                                                }}
+                                                                                className="bg-green-600 text-white hover:bg-green-700 text-xs px-2 py-0.5 rounded font-medium transition-colors shadow-sm"
+                                                                                title="Submit"
+                                                                            >
+                                                                                Submit
+                                                                            </button>
+                                                                            <button
+                                                                                onClick={(e) => {
+                                                                                    e.stopPropagation();
+                                                                                    onUpdateStatus(col.id, id, 'deferred');
+                                                                                    setEditingRowId(null);
+                                                                                }}
+                                                                                className="bg-blue-100 text-blue-700 hover:bg-blue-200 text-xs px-2 py-0.5 rounded border border-blue-200 font-medium transition-colors"
+                                                                                title="Defer"
+                                                                            >
+                                                                                Defer
+                                                                            </button>
+                                                                            <button
+                                                                                onClick={(e) => {
+                                                                                    e.stopPropagation();
+                                                                                    setEditingRowId(null);
+                                                                                }}
+                                                                                className="text-gray-400 hover:text-gray-600 text-xs px-1"
+                                                                                title="Cancel Edit"
+                                                                            >
+                                                                                ✕
+                                                                            </button>
+                                                                        </>
+                                                                    )}
+                                                                </div>
+                                                                <SegmentEditor
+                                                                    segments={footnote.segments}
+                                                                    readOnly={!isEditable}
+                                                                    onChange={(segIndex, newText) => onUpdateFootnote(col.id, id, segIndex, newText)}
+                                                                />
+                                                                <FootnotePreview content={footnote.content} />
+                                                            </div>
+                                                        )
+                                                    ) : (
+                                                        <span className="text-red-300 italic">Missing</span>
+                                                    )}
+                                                </td>
+                                            );
+                                        })}
+                                    </tr>
+                                );
+                            })}
+                            {footnoteIds.length === 0 && (
+                                <tr>
+                                    <td colSpan={visibleColumns.length + 1} className="px-6 py-4 text-center text-gray-400">
+                                        No footnotes found. Upload a document to start.
+                                    </td>
                                 </tr>
-                            );
-                        })}
-                        {footnoteIds.length === 0 && (
-                            <tr>
-                                <td colSpan={visibleColumns.length + 1} className="px-6 py-4 text-center text-gray-400">
-                                    No footnotes found. Upload a document to start.
-                                </td>
-                            </tr>
-                        )}
-                    </tbody>
-                </table>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     );
